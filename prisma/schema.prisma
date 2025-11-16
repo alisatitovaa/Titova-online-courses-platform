@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Course {
+  id              String       @id @default(cuid())
+  title           String
+  description     String
+  instructorName  String
+  price           Float
+  isPublished     Boolean      @default(false)
+  modules         Module[]
+  enrollments     Enrollment[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@map("courses")
+}
+
+model Module {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  order     Int
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("modules")
+}
+
+model Lesson {
+  id        String         @id @default(cuid())
+  moduleId  String
+  title     String
+  content   String
+  videoUrl  String?
+  order     Int
+  module    Module         @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[] @relation("CompletedLessons")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@map("lessons")
+}
+
+model Enrollment {
+  id                String   @id @default(cuid())
+  courseId          String
+  studentId         String
+  enrolledAt        DateTime @default(now())
+  progress          Float    @default(0)
+  completedLessons  Lesson[] @relation("CompletedLessons")
+  course            Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, studentId])
+  @@map("enrollments")
+}
